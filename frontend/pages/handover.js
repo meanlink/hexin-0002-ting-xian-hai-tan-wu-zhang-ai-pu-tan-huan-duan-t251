@@ -1,7 +1,7 @@
 import { can, esc } from "/ui.js";
 import { load } from "../store.js";
 import { handoverMove } from "../sand-api.js";
-import { marker, compactTime } from "../components/markers.js";
+import { marker, compactTime, probability } from "../components/markers.js";
 import { startAction } from "../components/feedback.js";
 import { paths } from "../components/paths.js";
 
@@ -10,6 +10,8 @@ export async function handoverPage(root, handedCode) {
   const signed = moves.filter(order => order.state !== "draft").sort((a, b) => (b.signed_at || "").localeCompare(a.signed_at || ""));
   const latest = signed.find(order => order.code === handedCode) || signed[0];
   const pending = signed.filter(order => order.state === "approved");
+  const snapshot = latest ? `<dl><dt>签发时模型</dt><dd>${marker("result", latest.signed_predicted_result)} ${probability(latest.signed_clear_probability)} <small>${latest.signed_sample_count ?? "—"} 条拟合</small></dd>
+      <dt>签发时现场</dt><dd>${marker("result", latest.signed_observed_result)}</dd></dl>` : "";
   root.innerHTML = `<div class="sand-content handover-page">
   <header class="sand-heading"><div><p class="sand-overline">汀州海水浴场 / 当班记录</p><h1>值班交接</h1><p>从这里交接已签发的换段令，接班时一并核对实铺通路。</p></div>
   <div class="chart-stat"><strong>${pending.length}</strong><span>待交班</span></div></header>
@@ -19,7 +21,8 @@ export async function handoverPage(root, handedCode) {
       <p>${marker("state", latest.state)} <span>${esc(latest.code)}</span></p>
       <dl><dt>签发</dt><dd>${esc(latest.signatory)} · ${compactTime(latest.signed_at)}</dd>
       <dt>接班</dt><dd>${esc(latest.handed_to)} · ${compactTime(latest.handed_at)}</dd>
-      <dt>现场备注</dt><dd>${esc(latest.remarks || "—")}</dd></dl></article>` :
+      <dt>现场备注</dt><dd>${esc(latest.remarks || "—")}</dd></dl>
+      ${snapshot}</article>` :
       '<p>还没有已签发的换段令。</p><a href="#moves" class="sand-link">前往换段推演 →</a>'}
   </section>
   <section class="sand-panel"><h2>实铺通路</h2>${paths(map.routes)}

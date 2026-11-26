@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from infra.auth import access
 from infra.db import tx
@@ -23,6 +23,10 @@ seed = seed_domain
 
 class Confirmation(BaseModel):
     outcome: TrialResult
+
+
+class Retraction(BaseModel):
+    reason: str = Field(default='', max_length=220)
 
 
 @router.get('/segments')
@@ -50,6 +54,9 @@ def classify_trial(code: str, _user: Operator):
         trial = db.one('SELECT * FROM roll_trials WHERE code=%s', (code,))
         if not trial:
             raise HTTPException(404, '测验不存在。')
+        # A trial with a verdict but no earlier prediction is a pure training
+        # sample; recomputation after invalidation is allowed and always
+        # leaves that trial's own verdict out of the fit.
         if trial['observed_result'] is not None and trial['predicted_result'] is None:
             raise HTTPException(409, '已判读训练样本不能作为模型留出测验。')
     return {'id': enqueue('sandmat-classify', {'code': code})}
@@ -59,6 +66,12 @@ def classify_trial(code: str, _user: Operator):
 def confirm_trial(code: str, form: Confirmation, _user: Operator):
     with tx() as db:
         return trials.confirm(db, code, form.outcome)
+
+
+@router.post('/trials/{code}/retract')
+def retract_trial(code: str, form: Retraction, user: Operator):
+    with tx() as db:
+        return trials.retract(db, code, user['email'], form.reason)
 
 
 @router.get('/moves')

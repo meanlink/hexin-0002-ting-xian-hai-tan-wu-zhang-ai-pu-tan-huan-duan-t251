@@ -9,8 +9,9 @@ async function change(path, data, ...keys) {
 
 export const createTrial = form => change("/trials", form, "trials");
 export const confirmTrial = (code, outcome) => change(`/trials/${code}/confirm`, {outcome}, "trials");
+export const retractTrial = (code, reason) => change(`/trials/${code}/retract`, {reason}, "trials", "moves");
 export const proposeMove = form => change("/moves", form, "moves");
-export const approveMove = code => change(`/moves/${code}/approve`, {}, "moves", "map");
+export const approveMove = code => change(`/moves/${code}/approve`, {}, "moves", "map", "trials");
 export const handoverMove = (code, recipient) => change(`/moves/${code}/handover`, {recipient}, "moves");
 export const moveDetails = code => api(`/moves/${code}`);
 

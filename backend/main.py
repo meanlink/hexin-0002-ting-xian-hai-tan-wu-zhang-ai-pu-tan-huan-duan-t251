@@ -20,6 +20,14 @@ def startup():
             seed_demo()
         except Exception:
             logging.getLogger("hexin.seed").exception("Demo seed failed")
+    # Holds are derived from current evidence; reconcile in case a withdrawal
+    # landed while no backend was running to refresh them.
+    try:
+        with tx() as db:
+            from sandmat.orders import refresh_holds
+            refresh_holds(db)
+    except Exception:
+        logging.getLogger("hexin.holds").exception("Hold reconciliation failed")
 
 
 @asynccontextmanager
